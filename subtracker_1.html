@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SubTrack">
+<title>SubTrack</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0b;
+  --surface:#111114;
+  --surface2:#17171b;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  /* UI accent — нейтральный тёплый */
+  --accent:#9eaab5;
+  --accent-dim:rgba(158,170,181,0.1);
+  /* Semantic */
+  --red:#9e2e2e;
+  --red-soft:#c47070;
+  --red-dim:rgba(158,46,46,0.15);
+  --red-border:rgba(158,46,46,0.35);
+  --green:#3e7a4a;
+  --green-soft:#72b080;
+  --green-dim:rgba(62,122,74,0.15);
+  --green-border:rgba(62,122,74,0.35);
+  --yellow:#8a7012;
+  --yellow-soft:#c4a030;
+  --yellow-dim:rgba(138,112,18,0.15);
+  --yellow-border:rgba(138,112,18,0.3);
+  /* Text */
+  --text:#ede9e2;
+  --text2:#8a8694;
+  --text3:#484554;
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text',system-ui,sans-serif;
+  --font-mono:'SF Mono','Menlo','Monaco',ui-monospace,monospace;
+  --r:14px;--rs:9px
+}
+html{height:100%;background:var(--bg)}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100%;max-width:430px;margin:0 auto;padding-bottom:90px;overflow-x:hidden}
+
+/* HEADER */
+.hdr{padding:50px 20px 0}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.logo span{color:var(--text2)}
+.month-pill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);font-family:var(--font-mono);background:var(--surface);border:.5px solid var(--border);padding:6px 12px;border-radius:20px}
+
+/* STATS CARD */
+.stats{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:20px;margin:0 20px 18px;transition:border-color .4s}
+.stats.s-ok {border-color:var(--green-border)}
+.stats.s-bad{border-color:var(--red-border)}
+.stats-lbl{font-size:11px;color:var(--text3);font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.stats-amt{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:4px;transition:color .4s}
+.stats-amt .cur{font-size:20px;color:var(--text2);font-weight:400;margin-right:1px}
+.stats-multi{font-size:12px;color:var(--text2);font-family:var(--font-mono);margin-bottom:8px;min-height:16px}
+.stats-alert{font-size:11px;font-family:var(--font-mono);margin-bottom:10px;min-height:0;line-height:1.5;padding:0}
+.stats-alert.show{background:var(--red-dim);border:.5px solid var(--red-border);border-radius:8px;padding:8px 10px;color:var(--red-soft)}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.spill{background:var(--surface2);border-radius:var(--rs);padding:8px 10px;text-align:center}
+.spill-v{font-size:14px;font-weight:600;font-family:var(--font-mono);margin-bottom:2px}
+.spill-l{font-size:10px;color:var(--text3);font-family:var(--font-mono)}
+
+/* SORT BAR */
+.sort-bar{display:flex;gap:6px;padding:0 20px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.sort-bar::-webkit-scrollbar{display:none}
+.sort-btn{font-size:11px;font-family:var(--font-mono);padding:5px 11px;border-radius:20px;border:.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.sort-btn.active{background:rgba(255,255,255,.07);border-color:var(--border2);color:var(--text)}
+
+/* CATS */
+.cats{display:flex;gap:6px;padding:0 20px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat-btn{font-size:11px;font-family:var(--font-mono);padding:5px 11px;border-radius:20px;border:.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.cat-btn.active{background:rgba(255,255,255,.07);border-color:var(--border2);color:var(--text)}
+
+/* SEC */
+.sec-ttl{font-size:11px;font-family:var(--font-mono);color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:0 20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.sec-cnt{background:var(--surface2);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--text2)}
+
+/* LIST */
+.sub-list{padding:0 20px;display:flex;flex-direction:column;gap:7px;margin-bottom:22px}
+.sub-card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:13px 15px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:border-color .2s;animation:fi .3s ease forwards;opacity:0}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sub-card:active{background:var(--surface2)}
+.sub-card.c-red   {border-color:var(--red-border)}
+.sub-card.c-yellow{border-color:var(--yellow-border)}
+.sub-card.c-paid  {opacity:.38}
+.sub-info{flex:1;min-width:0}
+.sub-name{font-size:14px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-meta{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);font-family:var(--font-mono);flex-wrap:wrap}
+.bdg{font-size:9px;padding:2px 6px;border-radius:4px;font-family:var(--font-mono);font-weight:500}
+.bdg-red   {background:var(--red-dim);   color:var(--red-soft)}
+.bdg-yellow{background:var(--yellow-dim);color:var(--yellow-soft)}
+.bdg-green {background:var(--green-dim); color:var(--green-soft)}
+.bdg-grey  {background:rgba(255,255,255,.05);color:var(--text3)}
+.sub-amt{font-size:15px;font-weight:600;font-family:var(--font-mono);color:var(--text);text-align:right}
+.sub-cyc{font-size:10px;color:var(--text3);font-family:var(--font-mono);text-align:right;margin-top:2px}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:13px;font-family:var(--font-mono)}
+.empty-ico{font-size:28px;margin-bottom:10px;opacity:.25}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(10,10,11,.93);border-top:.5px solid var(--border);display:flex;backdrop-filter:blur(16px);z-index:99}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 13px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:9px;font-family:var(--font-mono);transition:color .2s}
+.nav-btn svg{width:20px;height:20px}
+.nav-btn.active{color:var(--text)}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface);color:var(--text);border:.5px solid var(--border2);border-radius:50px;padding:13px 24px;font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;display:flex;align-items:center;gap:8px;transition:transform .15s,border-color .2s;z-index:100;white-space:nowrap}
+.fab:hover{border-color:rgba(255,255,255,.22)}
+.fab:active{transform:translateX(-50%) scale(.97)}
+.fab svg{width:15px;height:15px}
+
+/* OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;align-items:flex-end;backdrop-filter:blur(6px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:.5px solid var(--border2);border-radius:22px 22px 0 0;padding:0 20px 44px;width:100%;max-height:92vh;overflow-y:auto;animation:su .28s cubic-bezier(.16,1,.3,1)}
+@keyframes su{from{transform:translateY(100%)}to{transform:none}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 18px}
+.modal-ttl{font-size:19px;font-weight:700;margin-bottom:20px}
+
+/* FORM */
+.fg{margin-bottom:14px}
+.flbl{font-size:11px;font-family:var(--font-mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:5px}
+.finp{width:100%;background:var(--surface2);border:.5px solid var(--border);border-radius:var(--rs);padding:11px 13px;font-size:14px;font-family:var(--font);color:var(--text);outline:none;transition:border-color .2s;appearance:none;-webkit-appearance:none}
+.finp:focus{border-color:rgba(255,255,255,.25)}
+.finp::placeholder{color:var(--text3)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+
+/* AC */
+.ac-wrap{position:relative}
+.ac-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#1c1c20;border:.5px solid var(--border2);border-radius:var(--rs);z-index:10;max-height:200px;overflow-y:auto;display:none}
+.ac-drop.open{display:block}
+.ac-item{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background .15s}
+.ac-item:hover{background:rgba(255,255,255,.04)}
+.ac-item-ico{width:28px;height:28px;border-radius:7px;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.ac-item-ico img{width:20px;height:20px;object-fit:contain}
+.ac-item-name{font-size:13px;font-weight:500}
+.ac-item-cat{font-size:10px;color:var(--text3);font-family:var(--font-mono)}
+
+/* CYCLE */
+.cyc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.cyc-opt{background:var(--surface2);border:1px solid transparent;border-radius:var(--rs);padding:10px;text-align:center;font-size:12px;font-family:var(--font-mono);cursor:pointer;color:var(--text2);transition:all .15s}
+.cyc-opt.sel{border-color:rgba(255,255,255,.2);color:var(--text);background:rgba(255,255,255,.05)}
+
+/* BTNS */
+.btn-p{width:100%;background:var(--text);color:#0a0a0b;border:none;border-radius:var(--rs);padding:14px;font-size:15px;font-weight:600;font-family:var(--font);cursor:pointer;margin-top:8px;transition:opacity .15s}
+.btn-p:hover{opacity:.88}
+.btn-s{background:var(--surface2);color:var(--text);border:.5px solid var(--border);border-radius:var(--rs);padding:12px;font-size:13px;font-family:var(--font);font-weight:500;cursor:pointer}
+.btn-d{background:var(--red-dim);color:var(--red-soft);border:.5px solid var(--red-border);border-radius:var(--rs);padding:12px;font-size:13px;font-family:var(--font);font-weight:500;cursor:pointer}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+/* DETAIL */
+.det-hdr{display:flex;align-items:center;gap:13px;margin-bottom:18px;padding-top:4px}
+.det-name{font-size:20px;font-weight:700;margin-bottom:3px}
+.det-cyc{font-size:12px;color:var(--text2);font-family:var(--font-mono)}
+.det-amt-row{background:var(--surface2);border-radius:var(--r);padding:14px 17px;display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.det-amt-lbl{font-size:11px;color:var(--text3);font-family:var(--font-mono)}
+.det-amt-v{font-size:24px;font-weight:700;font-family:var(--font-mono)}
+.det-info{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px}
+.det-cell{background:var(--surface2);border-radius:var(--rs);padding:10px 12px}
+.det-cl{font-size:10px;color:var(--text3);font-family:var(--font-mono);margin-bottom:3px}
+.det-cv{font-size:13px;font-weight:600;font-family:var(--font-mono)}
+
+/* CHART */
+.chart-wrap{margin:0 20px 20px;background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:16px}
+.chart-ttl{font-size:11px;font-family:var(--font-mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+.chart-bars{display:flex;align-items:flex-end;gap:5px;height:80px}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.chart-bar{width:100%;background:var(--surface2);border-radius:3px 3px 0 0;border:.5px solid var(--border2);min-height:4px}
+.chart-bar.cur{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.25)}
+.chart-mo{font-size:9px;font-family:var(--font-mono);color:var(--text3)}
+
+/* YEAR PAGE */
+.year-hero{margin:0 20px 18px;background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:20px}
+.year-hero-lbl{font-size:11px;font-family:var(--font-mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.year-hero-amt{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:16px}
+.year-hero-amt .cur{font-size:20px;color:var(--text2);font-weight:400;margin-right:1px}
+.year-sub-row{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:12px 15px;display:flex;align-items:center;gap:11px;margin-bottom:7px}
+.year-bar-wrap{margin-top:5px}
+.year-bar-bg{height:2px;background:var(--surface2);border-radius:1px;overflow:hidden;margin-top:6px}
+.year-bar-fill{height:100%;border-radius:1px;transition:width .6s}
+
+/* SETTINGS */
+.srow{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:13px 15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.srow-ttl{font-size:13px;font-weight:500}
+.srow-sub{font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-top:2px}
+
+/* PAGE */
+.page{display:none}
+.page.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="logo">Sub<span>Track</span></div>
+      <div class="month-pill"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="month-txt"></span></div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats-card">
+    <div class="stats-lbl">/ месяц</div>
+    <div class="stats-amt" id="stats-amt"><span class="cur" id="stats-cur">$</span><span id="stats-num">0.00</span></div>
+    <div class="stats-multi" id="stats-multi"></div>
+    <div class="stats-alert" id="stats-alert"></div>
+    <div class="stats-row">
+      <div class="spill"><div class="spill-v" id="sp-cnt">0</div><div class="spill-l">активных</div></div>
+      <div class="spill"><div class="spill-v" id="sp-yr">$0</div><div class="spill-l">/ год</div></div>
+      <div class="spill"><div class="spill-v" id="sp-due">0</div><div class="spill-l">просроч.</div></div>
+    </div>
+  </div>
+
+  <!-- SORT -->
+  <div class="sort-bar" id="sort-bar">
+    <button class="sort-btn active" data-sort="date">По дате ↑</button>
+    <button class="sort-btn" data-sort="amount">По сумме</button>
+    <button class="sort-btn" data-sort="name">По имени</button>
+    <button class="sort-btn" data-sort="status">По статусу</button>
+  </div>
+
+  <!-- CATS -->
+  <div class="cats" id="cat-filter">
+    <button class="cat-btn active" data-cat="all">Все</button>
+    <button class="cat-btn" data-cat="Развлечения">Развлечения</button>
+    <button class="cat-btn" data-cat="Работа">Работа</button>
+    <button class="cat-btn" data-cat="Музыка">Музыка</button>
+    <button class="cat-btn" data-cat="Утилиты">Утилиты</button>
+    <button class="cat-btn" data-cat="Другое">Другое</button>
+  </div>
+
+  <div class="sec-ttl"><span>Подписки</span><span class="sec-cnt" id="list-cnt">0</span></div>
+  <div class="sub-list" id="sub-list"></div>
+</div>
+
+<!-- YEAR -->
+<div class="page" id="page-year">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="logo">Sub<span>Track</span></div>
+      <div style="font-size:12px;font-family:var(--font-mono);color:var(--text3)" id="year-label"></div>
+    </div>
+  </div>
+  <div class="year-hero">
+    <div class="year-hero-lbl">/ итого за год</div>
+    <div class="year-hero-amt"><span class="cur" id="yr-cur">$</span><span id="yr-num">0.00</span></div>
+    <div id="yr-multi" style="font-size:12px;color:var(--text2);font-family:var(--font-mono)"></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-ttl">/ прогноз по месяцам</div>
+    <div class="chart-bars" id="yr-chart"></div>
+  </div>
+
+  <div class="sec-ttl" style="margin-bottom:10px"><span>По подпискам</span></div>
+  <div style="padding:0 20px;margin-bottom:22px" id="yr-subs"></div>
+
+  <div class="sec-ttl" style="margin-bottom:10px"><span>По категориям</span></div>
+  <div style="padding:0 20px;margin-bottom:22px" id="yr-cats"></div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="page-stats">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="logo">Sub<span>Track</span></div>
+      <div style="font-size:12px;font-family:var(--font-mono);color:var(--text3)">статистика</div>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <div class="chart-ttl">/ расходы по месяцам</div>
+    <div class="chart-bars" id="chart-bars"></div>
+  </div>
+  <div class="sec-ttl" style="margin-bottom:10px"><span>По категориям</span></div>
+  <div class="sub-list" id="cat-breakdown"></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="logo">Sub<span>Track</span></div>
+      <div style="font-size:12px;font-family:var(--font-mono);color:var(--text3)">настройки</div>
+    </div>
+  </div>
+  <div style="padding:0 20px">
+    <div class="sec-ttl" style="padding:0;margin-bottom:10px"><span>Основная валюта</span></div>
+    <div class="srow">
+      <div><div class="srow-ttl">Валюта сводки</div><div class="srow-sub">Для суммы на главном экране</div></div>
+      <select class="finp" style="width:auto;padding:6px 10px" id="cur-sel">
+        <option value="$">USD $</option><option value="€">EUR €</option>
+        <option value="₴">UAH ₴</option><option value="£">GBP £</option>
+        <option value="₺">TRY ₺</option><option value="¥">JPY ¥</option>
+      </select>
+    </div>
+    <div class="sec-ttl" style="padding:0;margin:18px 0 10px"><span>Данные</span></div>
+    <div class="srow" style="cursor:pointer" onclick="exportData()">
+      <div><div class="srow-ttl">Экспорт</div><div class="srow-sub">Скачать как JSON</div></div>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </div>
+    <div class="srow" style="cursor:pointer" onclick="if(confirm('Удалить все подписки?')){subs=[];save();render()}">
+      <div><div class="srow-ttl" style="color:var(--red-soft)">Очистить данные</div><div class="srow-sub">Удалить все подписки</div></div>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--red-soft)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    </div>
+    <div style="margin-top:30px;text-align:center;font-size:11px;font-family:var(--font-mono);color:var(--text3)">SubTrack v2.1 · Данные хранятся локально</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>главная
+  </button>
+  <button class="nav-btn" onclick="showPage('year',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>год
+  </button>
+  <button class="nav-btn" onclick="showPage('stats',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>статистика
+  </button>
+  <button class="nav-btn" onclick="showPage('settings',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>настройки
+  </button>
+</nav>
+
+<!-- ADD MODAL -->
+<div class="overlay" id="add-ov">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-ttl" id="modal-ttl">Новая подписка</div>
+    <div class="fg">
+      <label class="flbl">Название</label>
+      <div class="ac-wrap">
+        <input class="finp" id="f-name" placeholder="Spotify, Netflix, Adobe…" type="text" autocomplete="off" autocorrect="off" autocapitalize="off">
+        <div class="ac-drop" id="ac-drop"></div>
+      </div>
+    </div>
+    <div class="fg" id="ico-preview-wrap" style="display:none">
+      <label class="flbl">Иконка</label>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="ico-preview" style="width:42px;height:42px;border-radius:11px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden"></div>
+        <span id="ico-svc-name" style="font-size:12px;color:var(--text2);font-family:var(--font-mono)"></span>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Сумма</label><input class="finp" id="f-amt" placeholder="9.99" type="number" step="0.01" min="0"></div>
+      <div class="fg">
+        <label class="flbl">Валюта</label>
+        <select class="finp" id="f-cur">
+          <option value="$">USD $</option><option value="€">EUR €</option>
+          <option value="₴">UAH ₴</option><option value="£">GBP £</option>
+          <option value="₺">TRY ₺</option><option value="¥">JPY ¥</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="flbl">Категория</label>
+      <select class="finp" id="f-cat">
+        <option>Развлечения</option><option>Работа</option><option>Музыка</option><option>Утилиты</option><option>Другое</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label class="flbl">Период</label>
+      <div class="cyc-grid" id="cyc-grid">
+        <div class="cyc-opt sel" data-val="monthly">ежемес.</div>
+        <div class="cyc-opt" data-val="yearly">ежегодно</div>
+        <div class="cyc-opt" data-val="weekly">еженед.</div>
+      </div>
+    </div>
+    <div class="fg"><label class="flbl">Следующий платёж</label><input class="finp" id="f-date" type="date"></div>
+    <button class="btn-p" id="save-btn" onclick="saveForm()">Сохранить</button>
+  </div>
+</div>
+
+<!-- DETAIL -->
+<div class="overlay" id="det-ov">
+  <div class="modal"><div class="modal-handle"></div><div id="det-content"></div></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAdd()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  Добавить
+</button>
+
+<script>
+const MO=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+
+const SVCS=[
+  {n:'Spotify',d:'spotify.com',cat:'Музыка'},
+  {n:'Apple Music',d:'music.apple.com',cat:'Музыка'},
+  {n:'YouTube Music',d:'music.youtube.com',cat:'Музыка'},
+  {n:'Tidal',d:'tidal.com',cat:'Музыка'},
+  {n:'Deezer',d:'deezer.com',cat:'Музыка'},
+  {n:'SoundCloud',d:'soundcloud.com',cat:'Музыка'},
+  {n:'Ableton Live',d:'ableton.com',cat:'Музыка'},
+  {n:'Netflix',d:'netflix.com',cat:'Развлечения'},
+  {n:'YouTube Premium',d:'youtube.com',cat:'Развлечения'},
+  {n:'Disney+',d:'disneyplus.com',cat:'Развлечения'},
+  {n:'HBO Max',d:'max.com',cat:'Развлечения'},
+  {n:'Hulu',d:'hulu.com',cat:'Развлечения'},
+  {n:'Twitch',d:'twitch.tv',cat:'Развлечения'},
+  {n:'Megogo',d:'megogo.net',cat:'Развлечения'},
+  {n:'Kinopoisk',d:'kinopoisk.ru',cat:'Развлечения'},
+  {n:'Steam',d:'store.steampowered.com',cat:'Развлечения'},
+  {n:'Xbox Game Pass',d:'xbox.com',cat:'Развлечения'},
+  {n:'PlayStation Plus',d:'playstation.com',cat:'Развлечения'},
+  {n:'Adobe Creative Cloud',d:'adobe.com',cat:'Работа'},
+  {n:'Figma',d:'figma.com',cat:'Работа'},
+  {n:'Notion',d:'notion.so',cat:'Работа'},
+  {n:'Slack',d:'slack.com',cat:'Работа'},
+  {n:'Zoom',d:'zoom.us',cat:'Работа'},
+  {n:'GitHub',d:'github.com',cat:'Работа'},
+  {n:'Jira',d:'atlassian.com',cat:'Работа'},
+  {n:'Confluence',d:'atlassian.com',cat:'Работа'},
+  {n:'Dropbox',d:'dropbox.com',cat:'Работа'},
+  {n:'Canva',d:'canva.com',cat:'Работа'},
+  {n:'Grammarly',d:'grammarly.com',cat:'Работа'},
+  {n:'ChatGPT',d:'openai.com',cat:'Работа'},
+  {n:'Claude',d:'anthropic.com',cat:'Работа'},
+  {n:'Midjourney',d:'midjourney.com',cat:'Работа'},
+  {n:'Framer',d:'framer.com',cat:'Работа'},
+  {n:'Webflow',d:'webflow.com',cat:'Работа'},
+  {n:'Linear',d:'linear.app',cat:'Работа'},
+  {n:'Asana',d:'asana.com',cat:'Работа'},
+  {n:'LinkedIn Premium',d:'linkedin.com',cat:'Работа'},
+  {n:'iCloud',d:'apple.com',cat:'Утилиты'},
+  {n:'Google One',d:'one.google.com',cat:'Утилиты'},
+  {n:'Microsoft 365',d:'microsoft.com',cat:'Утилиты'},
+  {n:'NordVPN',d:'nordvpn.com',cat:'Утилиты'},
+  {n:'ExpressVPN',d:'expressvpn.com',cat:'Утилиты'},
+  {n:'1Password',d:'1password.com',cat:'Утилиты'},
+  {n:'Dashlane',d:'dashlane.com',cat:'Утилиты'},
+  {n:'Evernote',d:'evernote.com',cat:'Утилиты'},
+  {n:'Todoist',d:'todoist.com',cat:'Утилиты'},
+  {n:'Amazon Prime',d:'amazon.com',cat:'Развлечения'},
+  {n:'Duolingo',d:'duolingo.com',cat:'Другое'},
+  {n:'Headspace',d:'headspace.com',cat:'Другое'},
+  {n:'Calm',d:'calm.com',cat:'Другое'},
+];
+
+function fav(d){return`https://www.google.com/s2/favicons?domain=${d}&sz=64`}
+
+function icoHtml(sub,sz=40,rr=10){
+  if(sub.domain)return`<div style="width:${sz}px;height:${sz}px;border-radius:${rr}px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0"><img src="${fav(sub.domain)}" style="width:${Math.round(sz*.68)}px;height:${Math.round(sz*.68)}px;object-fit:contain" onerror="this.parentNode.innerHTML='<span style=font-size:${Math.round(sz*.48)}px>📱</span>'"></div>`;
+  return`<div style="width:${sz}px;height:${sz}px;border-radius:${rr}px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:${Math.round(sz*.48)}px;flex-shrink:0">${sub.icon||'📱'}</div>`;
+}
+
+// ── STATE ─────────────────────────────────────────────────────────
+let subs=JSON.parse(localStorage.getItem('st_subs')||'[]');
+let cfg =JSON.parse(localStorage.getItem('st_cfg')||'{"currency":"$"}');
+let hist=JSON.parse(localStorage.getItem('st_hist')||'{}');
+let editId=null,selCycle='monthly',selDomain='',selIcon='📱';
+let activeFilter='all',activeSort='date';
+
+function save(){
+  localStorage.setItem('st_subs',JSON.stringify(subs));
+  localStorage.setItem('st_cfg',JSON.stringify(cfg));
+  snapshotMonth();
+}
+function snapshotMonth(){
+  const n=new Date();
+  const key=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
+  const active=subs.filter(s=>!s.paid);
+  const byCur={};
+  active.forEach(s=>{const c=s.currency||cfg.currency;byCur[c]=(byCur[c]||0)+moAmt(s)});
+  hist[key]=byCur;
+  localStorage.setItem('st_hist',JSON.stringify(hist));
+}
+
+function du(ds){const n=new Date();n.setHours(0,0,0,0);const d=new Date(ds);d.setHours(0,0,0,0);return Math.round((d-n)/86400000)}
+function moAmt(s){if(s.cycle==='monthly')return s.amount;if(s.cycle==='yearly')return s.amount/12;if(s.cycle==='weekly')return s.amount*4.33;return s.amount}
+function yrAmt(s){if(s.cycle==='monthly')return s.amount*12;if(s.cycle==='yearly')return s.amount;if(s.cycle==='weekly')return s.amount*52;return s.amount}
+
+function getStatus(s){
+  const d=du(s.date);
+  if(s.paid) return{lbl:'оплачено',bdg:'bdg-grey',card:'c-paid'};
+  if(d<0)    return{lbl:`${Math.abs(d)}д просроч.`,bdg:'bdg-red',card:'c-red'};
+  if(d===0)  return{lbl:'сегодня',bdg:'bdg-red',card:'c-red'};
+  if(d<=3)   return{lbl:`через ${d}д`,bdg:'bdg-yellow',card:'c-yellow'};
+  if(d<=7)   return{lbl:`через ${d}д`,bdg:'bdg-yellow',card:''};
+  return{lbl:'',bdg:'',card:''};
+}
+
+// ── SORT ──────────────────────────────────────────────────────────
+function sortedSubs(arr){
+  const a=[...arr];
+  if(activeSort==='date')   return a.sort((x,y)=>du(x.date)-du(y.date));
+  if(activeSort==='amount') return a.sort((x,y)=>y.amount-x.amount);
+  if(activeSort==='name')   return a.sort((x,y)=>x.name.localeCompare(y.name));
+  if(activeSort==='status'){
+    const w=s=>{if(s.paid)return 3;const d=du(s.date);if(d<0)return 0;if(d<=3)return 1;return 2};
+    return a.sort((x,y)=>w(x)-w(y));
+  }
+  return a;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function render(){
+  const now=new Date();
+  document.getElementById('month-txt').textContent=MO[now.getMonth()]+' '+now.getFullYear();
+  document.getElementById('cur-sel').value=cfg.currency;
+
+  const active=subs.filter(s=>!s.paid);
+  const allPaid=subs.length>0&&active.length===0;
+  const overdue=subs.filter(s=>!s.paid&&du(s.date)<0);
+
+  const byCur={};
+  active.forEach(s=>{const c=s.currency||cfg.currency;byCur[c]=(byCur[c]||0)+moAmt(s)});
+  const defTotal=byCur[cfg.currency]||0;
+
+  document.getElementById('stats-cur').textContent=cfg.currency;
+  document.getElementById('stats-num').textContent=defTotal.toFixed(2);
+
+  const others=Object.entries(byCur).filter(([c])=>c!==cfg.currency);
+  document.getElementById('stats-multi').textContent=others.length?others.map(([c,v])=>c+v.toFixed(2)+'/мес').join(' · '):'';
+
+  const card=document.getElementById('stats-card');
+  const amtEl=document.getElementById('stats-amt');
+  const alertEl=document.getElementById('stats-alert');
+  card.className='stats';
+  amtEl.style.color='var(--text)';
+  alertEl.className='stats-alert';
+  alertEl.textContent='';
+  alertEl.removeAttribute('style');
+
+  if(allPaid){
+    card.classList.add('s-ok');
+    amtEl.style.color='var(--green-soft)';
+    alertEl.className='stats-alert show';
+    alertEl.style.setProperty('background','var(--green-dim)');
+    alertEl.style.setProperty('border-color','var(--green-border)');
+    alertEl.style.setProperty('color','var(--green-soft)');
+    alertEl.textContent='✓ Все подписки оплачены';
+  } else if(overdue.length){
+    card.classList.add('s-bad');
+    amtEl.style.color='var(--red-soft)';
+    alertEl.className='stats-alert show';
+    alertEl.style.removeProperty('background');
+    alertEl.style.removeProperty('border-color');
+    alertEl.style.removeProperty('color');
+    alertEl.textContent='⚠ Просрочено: '+overdue.map(s=>s.name).join(', ');
+  }
+
+  document.getElementById('sp-cnt').textContent=active.length;
+  document.getElementById('sp-yr').textContent=cfg.currency+Math.round(defTotal*12);
+  const dueEl=document.getElementById('sp-due');
+  dueEl.textContent=overdue.length;
+  dueEl.style.color=overdue.length?'var(--red-soft)':'var(--text2)';
+
+  const filtered=activeFilter==='all'?subs:subs.filter(s=>s.cat===activeFilter);
+  document.getElementById('list-cnt').textContent=filtered.length;
+  const list=document.getElementById('sub-list');
+  if(!filtered.length){list.innerHTML='<div class="empty"><div class="empty-ico">◌</div>Подписок пока нет</div>';return}
+
+  const sorted=sortedSubs(filtered);
+  list.innerHTML=sorted.map((s,i)=>{
+    const st=getStatus(s);
+    const d=du(s.date);
+    const dl=d===0?'сегодня':d<0?`${Math.abs(d)}д назад`:new Date(s.date).toLocaleDateString('ru',{day:'numeric',month:'short'});
+    const cur=s.currency||cfg.currency;
+    return`<div class="sub-card ${st.card}" style="animation-delay:${i*.035}s" onclick="openDetail('${s.id}')">
+      ${icoHtml(s,40,10)}
+      <div class="sub-info">
+        <div class="sub-name">${s.name}</div>
+        <div class="sub-meta">
+          ${st.lbl?`<span class="bdg ${st.bdg}">${st.lbl}</span>`:''}
+          <span>${dl}</span>
+          <span style="color:var(--text3)">${s.cat}</span>
+        </div>
+      </div>
+      <div>
+        <div class="sub-amt">${cur}${s.amount.toFixed(2)}</div>
+        <div class="sub-cyc">${s.cycle==='monthly'?'/мес':s.cycle==='yearly'?'/год':'/нед'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── YEAR SCREEN ───────────────────────────────────────────────────
+function renderYear(){
+  const now=new Date();
+  document.getElementById('year-label').textContent=now.getFullYear()+'г.';
+
+  const active=subs.filter(s=>!s.paid);
+  const byCur={};
+  active.forEach(s=>{const c=s.currency||cfg.currency;byCur[c]=(byCur[c]||0)+yrAmt(s)});
+
+  const defYr=byCur[cfg.currency]||0;
+  document.getElementById('yr-cur').textContent=cfg.currency;
+  document.getElementById('yr-num').textContent=defYr.toFixed(2);
+  const oth=Object.entries(byCur).filter(([c])=>c!==cfg.currency);
+  document.getElementById('yr-multi').textContent=oth.length?oth.map(([c,v])=>c+v.toFixed(2)+'/год').join(' · '):'';
+
+  // monthly forecast — real history where available
+  const mo=defYr/12;
+  const yrVals=[];
+  for(let i=0;i<12;i++){
+    const mDate=new Date(now.getFullYear(),i,1);
+    const real=getHistVal(mDate);
+    const seed=((i*137+59)%100)/100;
+    const isPast=i<now.getMonth();
+    const v=i===now.getMonth()?mo:(real!==null?real:(isPast?mo*(0.7+seed*0.5):mo*(0.9+seed*0.2)));
+    yrVals.push({v,real:real!==null,isPast,isCur:i===now.getMonth(),mo:i});
+  }
+  const maxYV=Math.max(...yrVals.map(x=>x.v),1);
+  let ch='';
+  yrVals.forEach(({v,real,isPast,isCur,mo:mi})=>{
+    const h=Math.max((v/maxYV)*70,4);
+    const lbl=isCur?cfg.currency+v.toFixed(0):(real?cfg.currency+v.toFixed(0):'');
+    ch+=`<div class="chart-col">
+      <div style="font-size:8px;font-family:var(--font-mono);color:var(--text2);height:14px;display:flex;align-items:flex-end">${lbl}</div>
+      <div class="chart-bar ${isCur?'cur':''}" style="height:${h}px;opacity:${(isPast&&!real)?0.25:isPast?0.6:1}"></div>
+      <div class="chart-mo">${MO[mi]}</div>
+    </div>`;
+  });
+  document.getElementById('yr-chart').innerHTML=ch;
+
+  // per-subscription breakdown
+  const maxAmt=Math.max(...active.map(s=>yrAmt(s)),1);
+  const subsSorted=[...active].sort((a,b)=>yrAmt(b)-yrAmt(a));
+  document.getElementById('yr-subs').innerHTML=subsSorted.map((s,i)=>{
+    const cur=s.currency||cfg.currency;
+    const ya=yrAmt(s);
+    const pct=Math.round((ya/maxAmt)*100);
+    return`<div class="year-sub-row" style="display:block;padding:12px 15px;animation:fi .3s ease forwards;opacity:0;animation-delay:${i*.04}s">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        ${icoHtml(s,32,8)}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono)">${s.cycle==='monthly'?'ежемесячно':s.cycle==='yearly'?'ежегодно':'еженедельно'}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:14px;font-weight:600;font-family:var(--font-mono)">${cur}${ya.toFixed(2)}</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono)">/год</div>
+        </div>
+      </div>
+      <div class="year-bar-bg"><div class="year-bar-fill" style="width:${pct}%;background:rgba(255,255,255,.15)"></div></div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-ico">◌</div>Нет активных подписок</div>';
+
+  // by category
+  const cats={};
+  active.forEach(s=>{cats[s.cat]=(cats[s.cat]||0)+yrAmt(s)});
+  const tot=Object.values(cats).reduce((a,v)=>a+v,0)||1;
+  const catColors=['rgba(62,122,74,.6)','rgba(138,112,18,.6)','rgba(158,70,70,.6)','rgba(90,100,130,.6)','rgba(110,80,130,.6)'];
+  document.getElementById('yr-cats').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,v],i)=>{
+    const p=Math.round((v/tot)*100);
+    return`<div style="background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:12px 15px;margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+        <span style="font-size:13px;font-weight:600">${cat}</span>
+        <div style="text-align:right">
+          <span style="font-family:var(--font-mono);font-size:13px">${cfg.currency}${v.toFixed(2)}</span>
+          <span style="color:var(--text3);font-size:10px;font-family:var(--font-mono)">/год</span>
+        </div>
+      </div>
+      <div class="year-bar-bg"><div class="year-bar-fill" style="width:${p}%;background:${catColors[i%catColors.length]}"></div></div>
+      <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);margin-top:4px">${p}% от общего</div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-ico">◌</div>Нет данных</div>';
+}
+
+// ── STATS PAGE ────────────────────────────────────────────────────
+function getHistVal(date){
+  const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+  const h=hist[key];
+  if(!h) return null;
+  return h[cfg.currency]||null;
+}
+function renderStats(){
+  const active=subs.filter(s=>!s.paid);
+  const base=active.reduce((a,s)=>a+moAmt(s),0);
+  const now=new Date();
+  const vals=[];
+  for(let i=5;i>=0;i--){
+    const m=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const real=getHistVal(m);
+    const seed=((((now.getMonth()-i+12)%12)*137+59)%100)/100;
+    vals.push({m,v:i===0?base:(real!==null?real:base*(0.62+seed*0.38)),real:real!==null,cur:i===0});
+  }
+  const maxV=Math.max(...vals.map(x=>x.v),1);
+  let html='';
+  vals.forEach(({m,v,real,cur})=>{
+    const h=Math.max((v/maxV)*70,4);
+    const lbl=cur?cfg.currency+v.toFixed(0):(real?cfg.currency+v.toFixed(0):'');
+    html+=`<div class="chart-col">
+      <div style="font-size:8px;font-family:var(--font-mono);color:var(--text2);height:14px;display:flex;align-items:flex-end">${lbl}</div>
+      <div class="chart-bar ${cur?'cur':''}" style="height:${h}px;opacity:${(!cur&&!real)?0.45:1}"></div>
+      <div class="chart-mo">${MO[m.getMonth()]}</div>
+    </div>`;
+  });
+  document.getElementById('chart-bars').innerHTML=html;
+  const cats={};
+  active.forEach(s=>{cats[s.cat]=(cats[s.cat]||0)+moAmt(s)});
+  const tot=Object.values(cats).reduce((a,v)=>a+v,0)||1;
+  document.getElementById('cat-breakdown').innerHTML=
+    Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,v])=>{
+      const p=Math.round((v/tot)*100);
+      return`<div class="sub-card" style="display:block;padding:12px 15px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+          <span style="font-size:13px;font-weight:600">${cat}</span>
+          <span style="font-family:var(--font-mono);font-size:13px">${cfg.currency}${v.toFixed(2)}<span style="color:var(--text3);font-size:10px">/мес</span></span>
+        </div>
+        <div style="height:2px;background:var(--surface2);border-radius:1px;overflow:hidden">
+          <div style="height:100%;width:${p}%;background:rgba(255,255,255,.2);border-radius:1px;transition:width .5s"></div>
+        </div>
+        <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);margin-top:4px">${p}%</div>
+      </div>`;
+    }).join('')||'<div class="empty"><div class="empty-ico">◌</div>Нет данных</div>';
+}
+
+// ── AUTOCOMPLETE ──────────────────────────────────────────────────
+const nameInp=document.getElementById('f-name');
+const acDrop=document.getElementById('ac-drop');
+nameInp.addEventListener('input',()=>{
+  const q=nameInp.value.trim().toLowerCase();
+  if(q.length<1){acDrop.classList.remove('open');return}
+  const m=SVCS.filter(s=>s.n.toLowerCase().includes(q)).slice(0,6);
+  if(!m.length){acDrop.classList.remove('open');return}
+  acDrop.innerHTML=m.map(s=>`<div class="ac-item" onclick="selectSvc('${s.n.replace(/'/g,"\\'")}','${s.d}','${s.cat}')">
+    <div class="ac-item-ico"><img src="${fav(s.d)}" style="width:20px;height:20px;object-fit:contain" onerror="this.parentNode.innerHTML='📱'"></div>
+    <div><div class="ac-item-name">${s.n}</div><div class="ac-item-cat">${s.cat}</div></div>
+  </div>`).join('');
+  acDrop.classList.add('open');
+});
+nameInp.addEventListener('blur',()=>setTimeout(()=>acDrop.classList.remove('open'),150));
+
+function selectSvc(name,domain,cat){
+  nameInp.value=name; selDomain=domain; selIcon='📱';
+  document.getElementById('f-cat').value=cat;
+  const pw=document.getElementById('ico-preview-wrap');
+  pw.style.display='block';
+  document.getElementById('ico-preview').innerHTML=`<img src="${fav(domain)}" style="width:30px;height:30px;object-fit:contain" onerror="this.parentNode.innerHTML='📱'">`;
+  document.getElementById('ico-svc-name').textContent=domain;
+  acDrop.classList.remove('open');
+}
+
+// ── ADD / EDIT ────────────────────────────────────────────────────
+function openAdd(id=null){
+  editId=id;selDomain='';selIcon='📱';selCycle='monthly';
+  document.getElementById('modal-ttl').textContent=id?'Редактировать':'Новая подписка';
+  document.getElementById('save-btn').textContent=id?'Обновить':'Сохранить';
+  const now2=new Date();const next=new Date(now2.getFullYear(),now2.getMonth()+1,1);
+  nameInp.value='';
+  document.getElementById('f-amt').value='';
+  document.getElementById('f-cur').value=cfg.currency;
+  document.getElementById('f-cat').value='Развлечения';
+  document.getElementById('f-date').value=next.toISOString().split('T')[0];
+  document.getElementById('ico-preview-wrap').style.display='none';
+  if(id){
+    const s=subs.find(x=>x.id===id);
+    if(s){
+      nameInp.value=s.name;selDomain=s.domain||'';selIcon=s.icon||'📱';selCycle=s.cycle;
+      document.getElementById('f-amt').value=s.amount;
+      document.getElementById('f-cur').value=s.currency||cfg.currency;
+      document.getElementById('f-cat').value=s.cat;
+      document.getElementById('f-date').value=s.date;
+      if(selDomain){
+        document.getElementById('ico-preview-wrap').style.display='block';
+        document.getElementById('ico-preview').innerHTML=`<img src="${fav(selDomain)}" style="width:30px;height:30px;object-fit:contain" onerror="this.parentNode.innerHTML='📱'">`;
+        document.getElementById('ico-svc-name').textContent=selDomain;
+      }
+    }
+  }
+  document.querySelectorAll('.cyc-opt').forEach(el=>{
+    el.classList.toggle('sel',el.dataset.val===selCycle);
+    el.onclick=()=>{selCycle=el.dataset.val;document.querySelectorAll('.cyc-opt').forEach(x=>x.classList.remove('sel'));el.classList.add('sel')};
+  });
+  document.getElementById('add-ov').classList.add('open');
+  document.getElementById('det-ov').classList.remove('open');
+}
+
+function saveForm(){
+  const name=nameInp.value.trim();
+  const amt=parseFloat(document.getElementById('f-amt').value);
+  const cur=document.getElementById('f-cur').value;
+  const cat=document.getElementById('f-cat').value;
+  const date=document.getElementById('f-date').value;
+  if(!name||isNaN(amt)||!date){
+    if(!name)nameInp.style.borderColor='var(--red-soft)';
+    if(isNaN(amt))document.getElementById('f-amt').style.borderColor='var(--red-soft)';
+    return;
+  }
+  nameInp.style.borderColor='';document.getElementById('f-amt').style.borderColor='';
+  const obj={id:editId||Date.now().toString(),name,amount:amt,currency:cur,icon:selIcon,domain:selDomain,cycle:selCycle,cat,date,paid:false};
+  if(editId){const i=subs.findIndex(s=>s.id===editId);if(i>-1)subs[i]={...subs[i],...obj,paid:subs[i].paid}}
+  else subs.push(obj);
+  save();render();
+  document.getElementById('add-ov').classList.remove('open');
+}
+
+// ── DETAIL ────────────────────────────────────────────────────────
+function openDetail(id){
+  const s=subs.find(x=>x.id===id);if(!s)return;
+  const cur=s.currency||cfg.currency;
+  const st=getStatus(s);
+  const d=du(s.date);
+  const df=new Date(s.date).toLocaleDateString('ru',{year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('det-content').innerHTML=`
+    <div class="det-hdr">
+      ${icoHtml(s,50,13)}
+      <div><div class="det-name">${s.name}</div><div class="det-cyc">${s.cycle==='monthly'?'ежемесячно':s.cycle==='yearly'?'ежегодно':'еженедельно'} · ${s.cat}</div></div>
+    </div>
+    <div class="det-amt-row">
+      <div class="det-amt-lbl">СУММА</div>
+      <div class="det-amt-v">${cur}${s.amount.toFixed(2)}<span style="font-size:13px;color:var(--text3)">${s.cycle==='monthly'?'/мес':s.cycle==='yearly'?'/год':'/нед'}</span></div>
+    </div>
+    <div class="det-info">
+      <div class="det-cell"><div class="det-cl">СЛЕД. ПЛАТЁЖ</div><div class="det-cv" style="color:${d<0?'var(--red-soft)':d<=3?'var(--yellow-soft)':'var(--text)'}; font-size:11px">${df}</div></div>
+      <div class="det-cell"><div class="det-cl">В ГОД</div><div class="det-cv">${cur}${yrAmt(s).toFixed(2)}</div></div>
+      <div class="det-cell"><div class="det-cl">СТАТУС</div><div class="det-cv"><span class="bdg ${st.bdg}">${st.lbl||'ок'}</span></div></div>
+      <div class="det-cell"><div class="det-cl">ВАЛЮТА</div><div class="det-cv">${cur}</div></div>
+    </div>
+    <div class="btn-row" style="margin-bottom:9px">
+      <button class="btn-s" onclick="togglePaid('${id}')">${s.paid?'Не оплачено':'Оплачено ✓'}</button>
+      <button class="btn-s" onclick="openAdd('${id}')">Изменить</button>
+    </div>
+    <button class="btn-d" style="width:100%" onclick="delSub('${id}')">Удалить</button>
+  `;
+  document.getElementById('det-ov').classList.add('open');
+}
+
+function togglePaid(id){const s=subs.find(x=>x.id===id);if(s){s.paid=!s.paid;save();render()}document.getElementById('det-ov').classList.remove('open')}
+function delSub(id){if(!confirm('Удалить?'))return;subs=subs.filter(s=>s.id!==id);save();render();document.getElementById('det-ov').classList.remove('open')}
+
+// ── NAV ───────────────────────────────────────────────────────────
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  document.querySelector('.fab').style.display=name==='home'?'flex':'none';
+  if(name==='stats')renderStats();
+  if(name==='year')renderYear();
+}
+
+// ── OVERLAYS ──────────────────────────────────────────────────────
+document.getElementById('add-ov').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')});
+document.getElementById('det-ov').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')});
+document.getElementById('cat-filter').addEventListener('click',e=>{const b=e.target.closest('.cat-btn');if(!b)return;document.querySelectorAll('.cat-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.cat;render()});
+document.getElementById('sort-bar').addEventListener('click',e=>{const b=e.target.closest('.sort-btn');if(!b)return;document.querySelectorAll('.sort-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeSort=b.dataset.sort;render()});
+document.getElementById('cur-sel').addEventListener('change',e=>{cfg.currency=e.target.value;save();render()});
+
+function exportData(){const blob=new Blob([JSON.stringify({subs,cfg},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='subtrack-export.json';a.click()}
+
+
+snapshotMonth();
+render();
+</script>
+</body>
+</html>
